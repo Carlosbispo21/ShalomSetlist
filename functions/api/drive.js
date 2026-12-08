@@ -1,7 +1,7 @@
 export async function onRequest({request,env}) {
   const origin=request.headers.get('Origin')||'',site=new URL(request.url).origin;
   const allowed=!origin||origin===site||origin==='https://localhost'||origin==='capacitor://localhost';
-  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',...(allowed&&origin?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'}:{})};
+  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',...(allowed&&origin?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Authorization, Content-Type, X-Shalom-Band','Access-Control-Allow-Methods':'POST, OPTIONS'}:{})};
   const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
   if(!allowed)return reply({error:'Origem não autorizada.'},403);
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -10,17 +10,27 @@ export async function onRequest({request,env}) {
   const bridge=env.SHALOM_DRIVE_URL,secret=env.SHALOM_DRIVE_KEY,room=env.SHALOM_DRIVE_ROOM_ID;
   if(!supabase||!key||!bridge||!secret||!room)return reply({error:'A integração do Drive ainda não foi configurada. Veja o guia de automação.'},503);
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(bridge))return reply({error:'Endereço da integração inválido.'},503);
+  const bandCode=(request.headers.get('X-Shalom-Band')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   const authorization=request.headers.get('Authorization')||'';
-  if(!authorization.startsWith('Bearer ')||authorization.length>5000)return reply({error:'Conecte este aparelho à banda.'},401);
+  if(bandCode.length!==12&&(!authorization.startsWith('Bearer ')||authorization.length>5000))return reply({error:'Conecte este aparelho à banda.'},401);
   try{
-    const authHeaders={apikey:key,Authorization:authorization};
-    const userResponse=await fetch(`${supabase}/auth/v1/user`,{headers:authHeaders,signal:AbortSignal.timeout(10000)});
-    if(!userResponse.ok)return reply({error:'Conecte este aparelho novamente à banda.'},401);
-    const user=await userResponse.json();
-    const membersUrl=new URL(`${supabase}/rest/v1/members`);
-    membersUrl.search=new URLSearchParams({select:'room_id',user_id:`eq.${user.id}`,room_id:`eq.${room}`,limit:'1'}).toString();
-    const members=await fetch(membersUrl,{headers:authHeaders,signal:AbortSignal.timeout(10000)});
-    if(!members.ok||(await members.json()).length!==1)return reply({error:'Entre pelo código desta banda para acessar as partituras.'},403);
+    if(bandCode.length===12){
+      // Versão 0.4: o código da banda é a credencial, verificado pelo banco.
+      const check=await fetch(`${supabase}/rest/v1/rpc/band_check`,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({code:bandCode}),signal:AbortSignal.timeout(10000)});
+      const result=check.ok?await check.json():null;
+      if(!result?.band)return reply({error:check.ok?'Código da banda inválido. Entre novamente pelo código.':'Não foi possível confirmar a banda. Tente novamente.'},check.ok?401:502);
+      if(result.band.id!==room)return reply({error:'Entre pelo código desta banda para acessar as partituras.'},403);
+    }else{
+      // APKs até a 0.3.10 ainda usam a sessão anônima.
+      const authHeaders={apikey:key,Authorization:authorization};
+      const userResponse=await fetch(`${supabase}/auth/v1/user`,{headers:authHeaders,signal:AbortSignal.timeout(10000)});
+      if(!userResponse.ok)return reply({error:'Conecte este aparelho novamente à banda.'},401);
+      const user=await userResponse.json();
+      const membersUrl=new URL(`${supabase}/rest/v1/members`);
+      membersUrl.search=new URLSearchParams({select:'room_id',user_id:`eq.${user.id}`,room_id:`eq.${room}`,limit:'1'}).toString();
+      const members=await fetch(membersUrl,{headers:authHeaders,signal:AbortSignal.timeout(10000)});
+      if(!members.ok||(await members.json()).length!==1)return reply({error:'Entre pelo código desta banda para acessar as partituras.'},403);
+    }
     if(Number(request.headers.get('Content-Length')||0)>20000)return reply({error:'Pedido muito grande.'},413);
     const raw=await request.text();if(raw.length>20000)return reply({error:'Pedido muito grande.'},413);
     const body=JSON.parse(raw);

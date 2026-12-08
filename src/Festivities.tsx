@@ -17,7 +17,7 @@ export default function Festivities({ scores, group, onGroup, canEdit, connected
       </button>;
     })}</div>
     <div className="repertoire-heading"><div><h2>{group}</h2><p>{selected.length} {selected.length === 1 ? 'partitura' : 'partituras'}</p></div><label className="search"><Search size={17} /><input aria-label="Buscar partitura da festividade" placeholder="Buscar partitura…" value={query} onChange={event => setQuery(event.target.value)} />{query && <button className="icon-button" aria-label="Limpar busca da festividade" onClick={() => setQuery('')}><X size={14} /></button>}</label></div>
-    <div className="library-list">{filtered.length ? filtered.map(renderScore) : <div className="empty-state"><FileMusic size={30} /><h3>{query ? 'Nenhuma partitura nesta busca' : 'Nenhuma partitura neste grupo'}</h3><p>{canEdit ? 'Adicione os PDFs da festividade.' : 'As partituras aparecerão quando um responsável enviar.'}</p></div>}</div>
+    <div className="library-list">{filtered.length ? filtered.map(renderScore) : <div className="empty-state"><FileMusic size={30} /><h3>{query ? 'Nenhuma partitura nesta busca' : 'Nenhuma partitura neste grupo'}</h3><p>{canEdit ? 'Adicione os PDFs da festividade.' : 'As partituras aparecerão quando alguém da banda enviar.'}</p></div>}</div>
     <div className="week-note"><PartyPopper size={16} /><p>As partituras da festividade ficam disponíveis nas próximas semanas.</p></div>
   </>;
 }

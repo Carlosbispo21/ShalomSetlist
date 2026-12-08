@@ -5,9 +5,22 @@ export type ScoreScope = 'weekly' | 'festivity';
 export type Score = {
   id: string; title: string; group: Group; day: Day; week: string | null; scope?: ScoreScope;
   bpm: number; pages: number; position: number; filename: string;
-  storagePath?: string; roomId?: string; demo?: boolean;
+  storagePath?: string; roomId?: string; demo?: boolean; addedBy?: string;
 };
-export type Room = { id: string; name: string; code: string; ownerId: string; role: 'director' | 'musician' };
+export type Room = { id: string; name: string; code: string };
+export const BAND_CODE_LENGTH = 12;
+/** Mantém só letras e números, em maiúsculas. */
+export function normalizeCode(value: string) { return value.toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+/** Exibe o código em blocos: K7QP-3MX9-2HDA. */
+export function formatCode(value: string) { return normalizeCode(value).slice(0, BAND_CODE_LENGTH).replace(/(.{4})(?=.)/g, '$1-'); }
+/** Encontra o código em um convite colado inteiro (WhatsApp, e-mail) ou em um link #banda=. */
+export function extractCode(text: string) {
+  const labelled = /(?:c[oó]digo da banda|banda=)[:\s]*([A-Za-z0-9][A-Za-z0-9 -]{10,20})/i.exec(text);
+  if (labelled) { const code = normalizeCode(labelled[1]).slice(0, BAND_CODE_LENGTH); if (code.length === BAND_CODE_LENGTH) return code; }
+  const grouped = /(?:^|[^A-Za-z0-9])([A-Za-z0-9]{4})[- ]([A-Za-z0-9]{4})[- ]([A-Za-z0-9]{4})(?![A-Za-z0-9])/.exec(text);
+  if (grouped) return normalizeCode(grouped.slice(1).join(''));
+  return normalizeCode(text).slice(0, BAND_CODE_LENGTH);
+}
 export type Point = { x: number; y: number };
 export type Stroke = { id: string; color: string; width: number; points: Point[] };
 export type TextNote = { id: string; kind: 'text'; text: string; color: string; fontSize: number; position: Point };

@@ -35,3 +35,23 @@ test('membro anônimo da banda pode buscar no Drive sem papel de responsável',a
     assert.equal(membership.searchParams.has('role'),false);
   } finally {globalThis.fetch=original;}
 });
+
+function bandRequest(code,body={action:'catalog',songs:[{group:'Grupo de louvor',title:'Meu Deus é Grande'}]}){return new Request('https://shalomsetlist.pages.dev/api/drive',{method:'POST',headers:{'X-Shalom-Band':code,'Content-Type':'application/json'},body:JSON.stringify(body)});}
+test('versão 0.4 usa o código da banda, sem sessão',async()=>{
+  const original=globalThis.fetch;const calls=[];
+  globalThis.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response(JSON.stringify(calls.length===1?{band:{id:'room',name:'Shalom',code:'K7QP3MX92HDA'}}:{files:[]}),{headers:{'Content-Type':'application/json'}});};
+  try{
+    const result=await onRequest({request:bandRequest('k7qp-3mx9-2hda'),env});assert.equal(result.status,200);
+    assert.ok(calls[0].url.endsWith('/rest/v1/rpc/band_check'));
+    assert.deepEqual(JSON.parse(calls[0].options.body),{code:'K7QP3MX92HDA'});
+    assert.equal(calls[0].options.headers.Authorization,undefined);
+    assert.equal(JSON.parse(calls[1].options.body).key,'private');
+  }finally{globalThis.fetch=original;}
+});
+test('código inválido ou de outra banda não acessa o Drive',async()=>{
+  const original=globalThis.fetch;
+  for(const [answer,status] of [[{error:'invalid_code'},401],[{band:{id:'other'}},403]]){
+    let calls=0;globalThis.fetch=async()=>{calls++;return new Response(JSON.stringify(answer),{headers:{'Content-Type':'application/json'}});};
+    try{const result=await onRequest({request:bandRequest('K7QP3MX92HDA'),env});assert.equal(result.status,status);assert.equal(calls,1);}finally{globalThis.fetch=original;}
+  }
+});

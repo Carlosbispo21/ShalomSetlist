@@ -12,7 +12,7 @@ Aplicativo para a banda da igreja: repertório semanal por sábado/domingo e por
 - Salva PDFs em IndexedDB; após o download, a leitura funciona sem internet.
 - Mantém a tela acesa durante a leitura quando o aparelho oferece suporte.
 - Verifica versões web e APKs publicados e oferece atualização ao sair do leitor.
-- Com Supabase configurado: banda com código de 12 caracteres, envio por qualquer membro com login anônimo e conta com e-mail/senha opcional, PDFs privados, permissões por banda e notificações de novos hinos. Uma consulta a cada 30 segundos também recupera atualizações perdidas.
+- Com Supabase configurado: banda com código de 12 caracteres, **sem login e sem hierarquia**. Todos os aparelhos com o código leem, enviam, excluem (lixeira de 7 dias) e restauram. PDFs privados, lista de aparelhos conectados e aviso instantâneo de novos hinos, com verificação leve a cada 30 segundos.
 - Na segunda à meia-noite em `America/Sao_Paulo`, o repertório anterior deixa de aparecer; os arquivos locais antigos são removidos ao abrir/retomar o app ou na checagem de um minuto. O Cron abaixo apaga os arquivos no servidor sem depender de um aparelho aberto.
 
 Os exemplos são partituras fictícias criadas para testar o leitor. Não são hinos oficiais. O app inicia vazio; toque em **Explorar com exemplos** se quiser experimentar.
@@ -40,13 +40,23 @@ Os testes de navegador usam Chrome instalado. `dist/` contém a versão web para
 
 1. Crie um projeto no plano **Free** em https://supabase.com. Não é preciso colocar uma chave administrativa no aplicativo.
 2. Abra SQL Editor e execute **uma vez** `supabase/schema.sql`. Isso cria tabelas, regras de acesso, bucket privado de PDFs e configuração Realtime.
-3. Em Authentication → Providers, habilite **Anonymous Sign-Ins**. Mantenha e-mail/senha habilitado. O app respeita a confirmação de e-mail: se ativada, confirme o e-mail antes de entrar. Para uma banda fechada, você também pode criar previamente a conta do responsável pelo painel e manter cadastro público desativado.
+3. Não é preciso habilitar login: a partir da 0.4 o app não usa Supabase Auth. (Anonymous Sign-Ins só é necessário enquanto houver APKs anteriores à 0.4 em uso.)
 4. Copie `.env.example` para `.env` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` com a URL e a chave pública `anon` (legacy) ou publishable do projeto. Nunca use `service_role` ou secret key aqui.
 5. Reinicie `npm run dev`, ou recompile `npm run build` e o APK. A configuração é embutida na compilação; um APK anterior à configuração continua no modo local.
-6. Para criar a primeira banda, abra **Nossa banda → Conectar à banda → Com minha conta**, marque **Criar uma nova banda** e crie sua conta. Para uma banda existente, use o código já compartilhado.
-7. Em qualquer aparelho, abra **Pelo código** e digite o código da banda. Todos já podem usar **Enviar partituras** e **Importar programação**, sem cadastro ou liberação por e-mail.
+6. Para criar a primeira banda, toque em **Entrar na banda → Criar banda**. Para uma banda existente, use **Tenho o código**.
+7. Em qualquer aparelho, digite o código ou cole a mensagem do convite inteira. O link do convite (`#banda=CÓDIGO`) já abre com o código preenchido.
 
-Todos os membros podem ler e enviar PDFs da própria banda. As permissões de exclusão existentes foram preservadas. O código permite entrar na banda: compartilhe somente com seus músicos. As anotações não são sincronizadas. PDFs locais adicionados antes da conexão permanecem locais; envie-os novamente após conectar à banda para distribuí-los.
+Todos os aparelhos têm o mesmo acesso. O código é a chave da banda: compartilhe somente com seus músicos. Se ele vazar, use **Banda → Trocar código**; os demais aparelhos verão um aviso para digitar o novo código, sem perder os PDFs salvos. As anotações não são sincronizadas. PDFs locais adicionados antes da conexão permanecem locais; envie-os novamente após conectar à banda para distribuí-los.
+
+### Atualizar para a conexão sem login (0.4)
+
+Resolve aparelhos que se desconectavam sozinhos (sessão anônima revogada ou expirada) e aparelhos que não conseguiam entrar na igreja (limite de logins anônimos por rede).
+
+1. No SQL Editor, execute `supabase/migrations/20261207_band_key_access.sql`. Pode ser repetida; preserva bandas, códigos, hinos e PDFs, e mantém as regras antigas para os APKs anteriores.
+2. Publique a web (Cloudflare, inclusive `functions/api/drive.js`) e o novo APK. Os aparelhos já conectados continuam na mesma banda sem digitar o código.
+3. Opcional: reimplante `weekly-cleanup` para também esvaziar a lixeira vencida. Sem ela, os próprios aparelhos limpam a lixeira ao sincronizar.
+
+Como funciona: o aparelho guarda apenas o código. As funções `band_*` do banco recebem o código como parâmetro, e o Storage verifica o cabeçalho `x-shalom-band`. Não há sessão para expirar. Códigos errados repetidos a partir do mesmo endereço são bloqueados por 10 minutos.
 
 ### Atualizar o envio para todos os membros (0.3.10)
 

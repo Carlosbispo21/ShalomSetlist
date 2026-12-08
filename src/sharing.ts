@@ -1,12 +1,14 @@
 import { Share } from '@capacitor/share';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { nativeAndroid } from './native';
-import type { Room } from './domain';
+import { formatCode, type Room } from './domain';
 
 export function invitation(room: Room): ShareData {
   const configured = import.meta.env.VITE_PUBLIC_APP_URL;
-  const url = configured && /^https:\/\//.test(configured) ? configured : !nativeAndroid && location.protocol === 'https:' ? location.origin : 'https://github.com/Carlosbispo21/ShalomSetlist/releases/latest';
-  return { title:room.name, text:`${room.name}\nCódigo da banda: ${room.code}\nAbra o Shalom e escolha Conectar à banda.`, url };
+  const web = configured && /^https:\/\//.test(configured) ? configured.replace(/\/+$/,'') : !nativeAndroid && location.protocol === 'https:' ? location.origin : '';
+  // O código vai depois de # e não é enviado ao servidor da página.
+  const url = web ? `${web}/#banda=${room.code}` : 'https://github.com/Carlosbispo21/ShalomSetlist/releases/latest';
+  return { title:room.name, text:`${room.name}\nCódigo da banda: ${formatCode(room.code)}\nAbra o Shalom e toque em Entrar na banda. Pelo link, o código já vem preenchido.`, url };
 }
 export async function shareInvitation(room: Room) {
   const data = invitation(room);

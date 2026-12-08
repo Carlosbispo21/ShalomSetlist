@@ -31,6 +31,18 @@ Deno.serve(async (request: Request) => {
     }
     const { error } = await client.from('scores').delete().eq('scope', 'weekly').lt('week', week);
     if (error) throw error;
+    // Lixeira da banda: remove definitivamente o que foi excluído há mais de 7 dias.
+    const limit = new Date(Date.now() - 7 * 86400000).toISOString();
+    const { data: expired, error: trashError } = await client.from('scores').select('id, storage_path').lt('deleted_at', limit);
+    if (trashError) throw trashError;
+    for (let i = 0; i < (expired ?? []).length; i += 100) {
+      const batch = expired!.slice(i, i + 100);
+      const { error: removeError } = await client.storage.from('scores').remove(batch.map(item => item.storage_path));
+      if (removeError) throw removeError;
+      const { error: deleteError } = await client.from('scores').delete().in('id', batch.map(item => item.id));
+      if (deleteError) throw deleteError;
+      removed += batch.length;
+    }
     return Response.json({ removed, week });
   } catch (error) {
     console.error(error);

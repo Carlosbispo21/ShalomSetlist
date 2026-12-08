@@ -3,7 +3,7 @@ import type * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {openPdf,pdfDeadline} from './pdfEngine';
 import { useInk } from './useInk';
 import { renderPage, releaseRasters, pruneRasters, resetRasters } from './pageRaster';
-import { ArrowLeft, ChevronLeft, ChevronRight, Columns2, Rows3, PenLine, Undo2, Eraser, Minus, Plus, Play, Pause, X, SlidersHorizontal, LoaderCircle, Check, Maximize, Type, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Columns2, Rows3, PenLine, Undo2, Eraser, Minus, Plus, Play, Pause, X, SlidersHorizontal, LoaderCircle, Check, Maximize, Type, RefreshCw, Moon } from 'lucide-react';
 import { getAnnotations, saveAnnotations } from './db';
 import { downloadPdf } from './sync';
 import { validBpm, isFestivity, type Annotations, type Score, type Stroke, type TextNote, type Point } from './domain';
@@ -119,6 +119,9 @@ export default function Reader({ score, initialPage = 1, onClose, onSong, previo
   const [penWidth,setPenWidth]=useState(2.5);
   const [textTool, setTextTool] = useState(false), [editing, setEditing] = useState<{ number: number; note: TextNote; isNew: boolean } | null>(null);
   const [noteSize, setNoteSize] = useState(16), [noteColor, setNoteColor] = useState('#20282a');
+  // Modo noturno: palco escuro, folha invertida. Preferência deste aparelho.
+  const [night, setNight] = useState(() => { try { return localStorage.getItem('shalom-reader-night') === '1'; } catch { return false; } });
+  const toggleNight = () => setNight(value => { try { localStorage.setItem('shalom-reader-night', value ? '0' : '1'); } catch { /* vale só nesta leitura */ } return !value; });
   const [controls, setControls] = useState(true), [dimensions, setDimensions] = useState({ width: window.innerWidth, height: window.innerHeight }), [ratio, setRatio] = useState(1.414);
   const [annotations, setAnnotations] = useState<Annotations>({}), [zoom, setZoom] = useState(100), [metro, setMetro] = useState(false), [bpm, setBpm] = useState(score.bpm);
   const inkRef = useRef<Annotations>({}), saveQueue = useRef(Promise.resolve()), dirty = useRef(false);
@@ -280,7 +283,7 @@ export default function Reader({ score, initialPage = 1, onClose, onSong, previo
     return()=>{element.removeEventListener('touchstart',down);element.removeEventListener('touchmove',move);element.removeEventListener('touchend',up);element.removeEventListener('touchcancel',cancel);};
   },[]);
   const pageWidth = (mode === 'pages' ? Math.min(dimensions.width, dimensions.height / ratio) : dimensions.width) * zoom / 100;
-  return <div className={`reader immersive ${controls ? '' : 'controls-hidden'}`}>
+  return <div className={`reader immersive ${controls ? '' : 'controls-hidden'} ${night ? 'night' : ''}`}>
     <header className="reader-header"><button className="icon-button back" aria-label="Voltar ao repertório" onClick={() => void close()}><ArrowLeft /></button><div className="reader-title"><h1>{score.title}</h1><p>{score.group}{isFestivity(score) ? ' · Festividade' : ''}{score.demo ? ' · Exemplo' : ''}</p></div><span className="reader-offline"><Check size={14} />{pdf ? 'No aparelho' : 'Carregando'}</span><button className="button small ghost reload-score" aria-label="Recarregar partitura" title="Baixar uma nova cópia e reabrir sem apagar anotações" disabled={!!editing} onClick={reloadPartitura}><RefreshCw size={18}/><span>Recarregar</span></button><button className="icon-button" aria-label="Compartilhar PDF" title="Compartilhar PDF original, sem anotações" disabled={!sharedFile || sharing} onClick={() => void share()}>{sharing ? <LoaderCircle className="spin" size={19} /> : <Share2 size={19} />}</button>{!nativeAndroid && document.fullscreenEnabled && <button className="icon-button" aria-label="Alternar tela cheia" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => notify('Tela cheia indisponível neste navegador.'))}><Maximize size={19} /></button>}<button className={`icon-button ${metro ? 'selected' : ''}`} aria-label="Abrir metrônomo" onClick={() => setMetro(!metro)}><SlidersHorizontal /></button></header>
     <div className="reader-tools">
       <div className="segmented"><button className={mode === 'pages' ? 'active' : ''} onClick={() => setMode('pages')}><Columns2 size={16} />Por página</button><button className={mode === 'cascade' ? 'active' : ''} onClick={() => setMode('cascade')}><Rows3 size={16} />Contínua</button></div>
@@ -290,6 +293,7 @@ export default function Reader({ score, initialPage = 1, onClose, onSong, previo
         <button className="icon-button" aria-label="Apagar rabiscos desta página" disabled={!annotations[page]?.length} onClick={() => updateInk(page, [])}><Eraser size={17} /></button>
       </>}</div>
       <button className={`button small text-tool ${textTool ? 'primary' : 'ghost'}`} aria-pressed={textTool} onClick={() => { setTextTool(!textTool); setPen(false); }}><Type size={16} />Cifras</button>
+      <button className={`button small night-tool ${night ? 'primary' : 'ghost'}`} aria-pressed={night} aria-label="Modo noturno" onClick={toggleNight}><Moon size={16} />Noturno</button>
       {pdf&&<PageMarks page={page} count={count} marks={annotations.bookmarks??[]} onChange={bookmarks=>persistAnnotations({...inkRef.current,bookmarks})} onJump={target=>{setMode('pages');setPen(false);setTextTool(false);void goToPage(target);}}/>}
       <div className="zoom-tools"><button className="icon-button" aria-label="Diminuir zoom" disabled={zoom <= 75} onClick={() => setZoom(Math.max(75, zoom - 25))}><Minus size={16} /></button><span>{zoom}%</span><button className="icon-button" aria-label="Aumentar zoom" disabled={zoom >= 200} onClick={() => setZoom(Math.min(200, zoom + 25))}><Plus size={16} /></button></div>
       {textTool && <p className="text-mode-hint">Toque na folha para inserir. Arraste uma cifra para mover ou toque nela para editar.</p>}

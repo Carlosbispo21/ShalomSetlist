@@ -1,0 +1,125 @@
+/* 0.4: banda sem login, prontidão para o culto e legibilidade em tablets.
+   Carregado por último: prevalece sobre styles.css, glass.css e ipad.css. */
+:root{--ink:#1f2a2d;--ink-soft:#52666b;--ink-muted:#62777c;--ok:#2f7d5b;--ok-soft:#e2f3ea;--warn:#9a5b12;--warn-soft:#fdf0dc;--glass:linear-gradient(140deg,#ffffffc4,#ffffff86);--glass-border:#ffffffd6}
+
+/* Prontidão: quantos PDFs já estão no aparelho */
+.readiness{display:flex;align-items:center;gap:13px;padding:14px 17px;margin:0 0 24px;border-radius:20px;background:var(--glass);border:1px solid var(--glass-border);box-shadow:inset 0 1px 0 #fff,0 10px 24px #3e5b6506;color:var(--ink-soft)}
+.readiness-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#eef4f3;color:var(--ink-soft);flex-shrink:0}
+.readiness strong{display:block;font-size:15px;font-weight:600;color:var(--ink)}
+.readiness small{display:block;font-size:13px;margin-top:3px;color:var(--ink-muted);line-height:1.5}
+.readiness.done .readiness-icon{background:var(--ok-soft);color:var(--ok)}
+.readiness.done strong{color:var(--ok)}
+.band-card .readiness{margin:18px auto 6px;max-width:460px;text-align:left}
+
+/* Status no topo: botão que leva à banda */
+.connection-status{cursor:pointer;font:inherit}
+.connection-status.ready{color:var(--ok)}
+.connection-status.ready i{background:var(--ok)}
+.connection-status.warning{color:var(--warn);background:var(--warn-soft)}
+.connection-status.warning i{background:var(--warn)}
+
+/* Primeiro acesso */
+.join-card{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:26px 28px;margin-bottom:26px;border-radius:26px;background:linear-gradient(130deg,#20282a,#33474b);color:#fff;box-shadow:0 18px 40px #1b2f3322}
+.join-card h2{font-size:24px;font-weight:500;margin:8px 0 8px;letter-spacing:-.5px}
+.join-card p{font-size:14px;line-height:1.7;color:#d5e2e3;max-width:520px}
+.join-card .hero-tag{color:#b9d3d6}
+.join-card .button.primary{background:#fff;color:#192124;flex-shrink:0}
+.join-card .button.primary:hover{background:#e9f1f0}
+
+/* Aviso de código trocado */
+.code-problem{display:flex;align-items:flex-start;gap:13px;padding:15px 17px;margin-bottom:22px;border-radius:18px;background:var(--warn-soft);border:1px solid #f3d7ae;color:var(--warn)}
+.code-problem strong{display:block;font-size:14px;color:#6f400a}
+.code-problem p{font-size:13px;line-height:1.6;margin-top:4px;color:#7d4d16}
+.code-problem>div{flex:1}
+.code-problem .button{flex-shrink:0}
+
+/* Tela Banda */
+.band-card{text-align:center}
+.band-name{display:inline-flex;align-items:center;gap:8px}
+.band-sync-line{font-size:13px;color:var(--ink-muted);margin-top:6px}
+.band-code-block{margin-top:20px}
+.band-code-label{display:block;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink-muted)}
+.band-card .room-code>span{font-variant-numeric:tabular-nums;letter-spacing:3px}
+.band-card .connection-actions{flex-wrap:wrap;justify-content:center}
+.inline-edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:6px 0}
+.inline-edit input{min-width:0;flex:1 1 220px;max-width:360px;height:44px;border-radius:13px;border:1px solid #d3e0df;background:#fff;padding:0 13px;font-size:15px;color:var(--ink)}
+.band-section{margin-top:20px}
+.band-section>h2{display:flex;align-items:center;gap:9px}
+.section-count{font-size:12px;font-weight:500;padding:2px 8px;border-radius:10px;background:#e7f0ef;color:var(--ink-soft)}
+.section-note,.section-empty{font-size:13px;line-height:1.6;color:var(--ink-muted);margin-top:8px}
+.device-list{list-style:none;margin:12px 0 0;padding:0}
+.device-list>li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid #dbe7e480}
+.device-list>li>div{flex:1;min-width:0}
+.device-list strong{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.device-list p{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-muted);margin-top:4px}
+.self-tag{font-size:11px;font-weight:500;padding:2px 8px;border-radius:9px;background:#20282a;color:#fff}
+.presence{width:8px;height:8px;border-radius:50%;background:#b9c7c9;flex-shrink:0}
+.presence.on{background:var(--ok)}
+.device-ready{font-size:13px;color:var(--ink-muted);white-space:nowrap}
+.device-ready.done{color:var(--ok);font-weight:600}
+
+/* Aviso com ação (Desfazer) */
+.toast-action{flex-shrink:0;min-height:36px;padding:0 14px;border-radius:18px;background:#20282a;color:#fff;font-size:13px;font-weight:600}
+
+/* Leitor: modo noturno */
+.reader.night .reader-scroll{background:#0f1314}
+.reader.night .pdf-page{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
+
+/* Legibilidade: mínimo de 11–13px e áreas de toque de 40px */
+.sidebar nav button{font-size:13px}
+.sidebar-card p,.sidebar-bottom small{font-size:12px}
+.sidebar-bottom strong{font-size:13px}
+.connection-status{font-size:12px}
+.page-heading p,.repertoire-heading p{font-size:14px}
+.button{font-size:14px}
+.button.small{font-size:13px;min-height:38px}
+.hero-facts>span{font-size:13px}
+.summary-days i,.summary-days small{font-size:11px}
+.group-filters>button{font-size:13px;min-height:40px}
+.group-filters>button span{font-size:11px}
+.day-info>span{font-size:13px}
+.count-pill{font-size:12px}
+.date-square small{font-size:11px}
+.score-info>strong{font-size:15px}
+.score-info>span{font-size:12px}
+.score-info .example-tag,.score-info .festivity-tag{font-size:11px}
+.score-tempo{font-size:13px}
+.score-tempo small{font-size:10px}
+.delete-score{min-width:40px;min-height:40px}
+.icon-button{min-width:40px;min-height:40px}
+.day-empty strong{font-size:14px}
+.day-empty p{font-size:13px}
+.week-note p{font-size:12px;line-height:1.7}
+.note-badge{font-size:11px}
+.demo-banner,.demo-banner button,.explore-note,.explore-note .text-button{font-size:13px}
+.setting-row strong{font-size:14px}
+.setting-row p,.features-grid p,.about-copy{font-size:13px}
+.setting-value{font-size:12px}
+.main-footer{font-size:11px}
+.modal-description{font-size:14px;line-height:1.6}
+.modal form>label,.form-row>label{font-size:13px}
+.modal form>label>small{font-size:12px;line-height:1.6}
+.modal .segmented button{font-size:13px}
+.dropzone>span{font-size:13px}
+.toast{font-size:13px}
+.mobile-nav>button{font-size:11px}
+.reader-title p{font-size:12px}
+.reader-tools .segmented button,.reader-tools .button.small{font-size:12px}
+
+@media(max-width:650px){
+  .join-card{flex-direction:column;align-items:flex-start;padding:22px}
+  .join-card h2{font-size:22px}
+  .page-heading p{font-size:13px;max-width:none}
+  .upload-main{font-size:12px}
+  .hero-facts>span{font-size:11px}
+  .score-info>strong{font-size:14px}
+  .score-info>span{font-size:11px}
+  .score-tempo{font-size:12px}
+  .week-note p{font-size:11px}
+  .connection-status{font-size:11px}
+  .mobile-nav>button{font-size:11px;min-width:58px}
+  .band-card .room-code>span{font-size:22px;letter-spacing:2px}
+  .device-list>li{flex-wrap:wrap}
+  .device-list>li>.button{margin-left:52px}
+  .code-problem{flex-wrap:wrap}
+}

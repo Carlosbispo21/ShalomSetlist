@@ -7,8 +7,8 @@ android {
         applicationId "br.org.shalom.partituras"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 15
-        versionName "0.3.10"
+        versionCode 16
+        versionName "0.4.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,7 +16,22 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Chave do APK da banda, guardada fora do repositório e da pasta ~/.android.
+    // Os aparelhos só instalam atualizações assinadas com a mesma chave: faça cópia de segurança.
+    def shalomKeystore = new File(System.getenv('SHALOM_KEYSTORE') ?: new File(rootProject.projectDir, '../../ShalomSetlist-assinatura/shalom-debug.keystore').path)
+    signingConfigs {
+        debug {
+            if (!shalomKeystore.exists()) throw new GradleException("Chave de assinatura não encontrada em ${shalomKeystore.canonicalPath}. Restaure a cópia de segurança antes de compilar.")
+            storeFile shalomKeystore
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

@@ -1,5 +1,18 @@
 # Alterações
 
+## 0.4.0
+
+**Android: desinstale o Shalom antes de instalar esta versão.** O APK tem uma nova assinatura e o Android não instala por cima da anterior. Depois, entre na banda com o código: as partituras voltam automaticamente. Rabiscos e cifras salvos no aparelho não são recuperados. iPad e versão web atualizam normalmente.
+
+- Conexão pelo código da banda, sem login: o aparelho guarda o código e não depende mais de sessão anônima. Fim das desconexões sozinhas e do limite de logins anônimos na rede da igreja.
+- Nenhum erro de rede desconecta o aparelho. Se o código for trocado, aparece um aviso e os PDFs salvos continuam disponíveis.
+- Sem hierarquia: todos os aparelhos leem, enviam, excluem e restauram. Exclusão pede confirmação, permite Desfazer e fica 7 dias na lixeira da banda; as anotações locais são guardadas.
+- Tela Banda com nome editável, código legível (K7QP-3MX9-2HDA), trocar código, aparelhos conectados com PDFs baixados e lixeira.
+- Entrada colando o convite inteiro ou pelo link `#banda=`, com o nome do aparelho. Erros mostram a causa real (código errado, muitas tentativas, servidor desatualizado, sem internet).
+- Indicador "Pronto para o culto" com os PDFs já no aparelho; atualização instantânea entre aparelhos e verificação leve a cada 30 s com a tela visível.
+- Modo noturno no leitor. Textos com tamanho mínimo legível e áreas de toque maiores.
+- Banco existente: executar `supabase/migrations/20261207_band_key_access.sql` antes de publicar o app.
+
 ## 0.3.10
 
 - Remove o modo responsável da interface: todos que entram pelo código da banda podem enviar hinos e importar a programação, sem liberação por e-mail.

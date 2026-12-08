@@ -29,6 +29,12 @@ export async function removeScore(id: string) {
   for (const store of ['scores', 'pdfs', 'annotations']) await tx.objectStore(store).delete(id);
   await tx.done;
 }
+/** Remove o hino e o PDF, mas guarda as anotações para uma restauração da lixeira. */
+export async function forgetScore(id: string) {
+  const tx = (await database).transaction(['scores', 'pdfs'], 'readwrite');
+  await tx.objectStore('scores').delete(id); await tx.objectStore('pdfs').delete(id);
+  await tx.done;
+}
 export async function clearExpired(week: string) {
   for (const score of await getScores()) if (isExpiredScore(score, week)) await removeScore(score.id);
 }

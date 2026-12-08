@@ -1,37 +1,26 @@
 import {test,expect,type Page} from '@playwright/test';
 import {PDFDocument} from 'pdf-lib';
-const base='https://vzccxwihuhcjydyjrzym.supabase.co',id='11111111-1111-4111-8111-111111111111',room='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+import {mockBand} from './band-mock';
 const message='A paz a todos, segue programação do final de semana!\nAdolescentes:\nEu Creio - Sarah Beatriz\nMocidade:\nEm Tua Presença - Diante do Trono\nVarões:\nVisitando um Amigo - Canção e Louvor\nIrmãs:\nEsse Adorador - Shirley Carvalhaes\nGrupo de louvor:\nMeu Deus é Grande';
 const names=['Eu Creio - Sarah Beatriz','Em Tua Presença - Diante do Trono','Visitando um Amigo - Canção e Louvor','Esse Adorador - Shirley Carvalhaes','Meu Deus é Grande'];
 const groups=['Adolescentes','Jovens','Varões','Irmãs','Grupo de louvor'];
 async function mock(page:Page,ambiguous=false,failSecond=false,missing:number[]=[]){
   const pdf=await PDFDocument.create();pdf.addPage();const bytes=Buffer.from(await pdf.save());
-  const rows:Record<string,unknown>[]=[],downloads:string[]=[];let attempts=0;
-  await page.routeWebSocket('wss://vzccxwihuhcjydyjrzym.supabase.co/**',ws=>ws.close());
-  await page.route(`${base}/**`,async route=>{
-    const url=new URL(route.request().url()),json=(data:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
-    if(route.request().method()==='OPTIONS')return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'}});
-    if(url.pathname==='/rest/v1/members')return json([{room_id:room,role:'director',rooms:{id:room,name:'Banda Shalom',join_code:'A1B2C3D4E5F6',owner_id:id}}]);
-    if(url.pathname==='/rest/v1/scores'){if(route.request().method()==='POST'){rows.push(route.request().postDataJSON());return json(null,201);}return json(rows);}
-    if(url.pathname.startsWith('/storage/v1/object/scores/')&&route.request().method()==='POST'){
-      attempts++;if(failSecond&&attempts===2)return route.abort('failed');return json({Key:url.pathname});
-    }
-    return json(null);
-  });
+  const downloads:string[]=[],drive:{band?:string}={};
+  const {rows}=await mockBand(page,{failUploadAt:failSecond?2:undefined});
   await page.route('**/api/drive',async route=>{
-    const input=route.request().postDataJSON();
+    const input=route.request().postDataJSON();drive.band=route.request().headers()['x-shalom-band'];
     if(input.action==='file'){downloads.push(input.id);return route.fulfill({contentType:'application/json',body:JSON.stringify({name:`${names[Number(input.id.slice(-1))]}.pdf`,base64:bytes.toString('base64')})});}
     const files=names.map((name,i)=>({id:`drive-file-${i}`,name:`${name}.pdf`,path:`shalom/${i===4?'Avulsos':i===1?'Mocidade':groups[i]}/${name}/PDF/${name}.pdf`,group:groups[i],aliases:[name],size:bytes.length})).filter((_,i)=>!missing.includes(i));
     if(ambiguous)files.push({...files[0],id:'drive-alternate-0',path:'shalom/Adolescentes/Eu Creio/Outra versão.pdf'});
     return route.fulfill({contentType:'application/json',body:JSON.stringify({files})});
   });
-  await page.addInitScript(({id})=>{const now=Math.floor(Date.now()/1000),b64=(value:object)=>btoa(JSON.stringify(value)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');localStorage.setItem('sb-vzccxwihuhcjydyjrzym-auth-token',JSON.stringify({access_token:`${b64({alg:'HS256'})}.${b64({sub:id,role:'authenticated',exp:now+3600})}.test`,refresh_token:'test',expires_at:now+3600,user:{id,email:'owner@example.test',app_metadata:{provider:'email'},user_metadata:{},aud:'authenticated'}}));},{id});
-  return {rows,downloads};
+  return {rows,downloads,drive};
 }
 test('mensagem seleciona os PDFs, exige dia e publica ambos sem duplicar importação',async({page})=>{
   const calls=await mock(page);await page.goto('/');await page.getByRole('button',{name:'Importar programação',exact:true}).click();
   await page.getByLabel('Mensagem da programação').fill(message);await page.getByRole('button',{name:'Buscar PDFs no Drive'}).click();
-  await expect(page.getByLabel('PDF de Meu Deus é Grande')).toHaveValue('drive-file-4');
+  await expect(page.getByLabel('PDF de Meu Deus é Grande')).toHaveValue('drive-file-4');expect(calls.drive.band).toBe('K7QP3MX92HDA');
   await expect(page.getByRole('button',{name:'Enviar programação para a banda'})).toBeDisabled();
   await page.getByLabel('Dia da programação',{exact:true}).selectOption('both');
   await page.getByLabel('Dia de Eu Creio',{exact:true}).selectOption('saturday');
